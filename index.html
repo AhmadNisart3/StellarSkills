@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Stellar Skills - Loading</title>
+    <script type="module" src="https://unpkg.com/@splinetool/viewer@1.10.34/build/spline-viewer.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body {
+            background: #0a0a0a;
+            font-family: system-ui, -apple-system, sans-serif;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            will-change: transform;
+            contain: layout style paint;
+        }
+
+        .space-model, .rocket-model {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            will-change: transform, opacity;
+            transform-origin: center center;
+            backface-visibility: hidden;
+            contain: layout style paint;
+        }
+
+        .space-model {
+            opacity: 0;
+            transform: scale3d(1.02, 1.02, 1) translateZ(0);
+            animation: fadeInSpace 3s ease-out forwards;
+        }
+
+        .rocket-model {
+            opacity: 0;
+            transform: scale3d(0.9, 0.9, 1) translate3d(0, 20px, 0) translateZ(0);
+            animation: fadeInRocket 2s ease-out 3s forwards;
+        }
+
+
+        .space-instant-hide {
+            opacity: 0 !important;
+            animation: none !important;
+            pointer-events: none;
+        }
+
+
+        @keyframes fadeInSpace {
+            0% {
+                opacity: 0;
+                transform: scale3d(1.02, 1.02, 1) translateZ(0);
+            }
+            100% {
+                opacity: 1;
+                transform: scale3d(1, 1, 1) translateZ(0);
+            }
+        }
+
+
+        @keyframes fadeInRocket {
+            0% {
+                opacity: 0;
+                transform: scale3d(0.9, 0.9, 1) translate3d(0, 20px, 0) translateZ(0);
+            }
+            100% {
+                opacity: 1;
+                transform: scale3d(1, 1, 1) translate3d(0, 0, 0) translateZ(0);
+            }
+        }
+
+
+        .rocket-flight {
+            animation: rocketFly 5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards !important;
+        }
+
+        @keyframes rocketFly {
+            0% {
+                opacity: 1;
+                transform: scale3d(1, 1, 1) translate3d(0, 0, 0) translateZ(0);
+            }
+            25% {
+                opacity: 1;
+                transform: scale3d(0.9, 0.9, 1) translate3d(0, -15vh, 0) translateZ(0);
+            }
+            50% {
+                opacity: 0.8;
+                transform: scale3d(0.7, 0.7, 1) translate3d(0, -35vh, 0) translateZ(0);
+            }
+            75% {
+                opacity: 0.4;
+                transform: scale3d(0.4, 0.4, 1) translate3d(0, -60vh, 0) translateZ(0);
+            }
+            100% {
+                opacity: 0;
+                transform: scale3d(0.1, 0.1, 1) translate3d(0, -100vh, 0) translateZ(0);
+            }
+        }
+
+
+        .loading-complete {
+            animation: fadeOutComplete 1.5s ease-in-out forwards;
+        }
+
+        @keyframes fadeOutComplete {
+            0% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(1.05);
+                visibility: hidden;
+            }
+        }
+
+
+        .loading-text {
+            position: absolute;
+            bottom: 10%;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.9);
+            font-size: clamp(1rem, 3vw, 1.2rem);
+            font-weight: 500;
+            text-align: center;
+            opacity: 0;
+            animation: fadeInText 1s ease-out 1s forwards;
+            pointer-events: none;
+        }
+
+        @keyframes fadeInText {
+            0% {
+                opacity: 0;
+                transform: translateX(-50%) translateY(10px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        .loading-text.fade-out {
+            animation: fadeOutText 1s ease-in forwards;
+        }
+
+        @keyframes fadeOutText {
+            0% {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+            100% {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-10px);
+            }
+        }
+
+
+        spline-viewer {
+            width: 100%;
+            height: 100%;
+            display: block;
+            will-change: transform;
+            transform: translateZ(0);
+            contain: layout style paint;
+        }
+
+
+        .loading-progress {
+            position: absolute;
+            bottom: 5%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            text-align: center;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4c1d95, #9d174d);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+
+        .progress-text {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.875rem;
+        }
+
+
+        .preload-frame {
+            position: absolute;
+            top: -9999px;
+            left: -9999px;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+            visibility: hidden;
+        }
+
+
+        @media (max-width: 768px) {
+            body {
+                -webkit-transform: translateZ(0);
+                transform: translateZ(0);
+            }
+
+            .space-model, .rocket-model {
+                transform-style: flat;
+                -webkit-transform-style: flat;
+            }
+
+            .loading-text {
+                bottom: 8%;
+                font-size: 1rem;
+            }
+
+            .loading-progress {
+                width: 180px;
+                bottom: 3%;
+            }
+
+
+            @keyframes fadeInSpace {
+                0% {
+                    opacity: 0;
+                    transform: translateZ(0);
+                }
+                100% {
+                    opacity: 1;
+                    transform: translateZ(0);
+                }
+            }
+
+            @keyframes fadeInRocket {
+                0% {
+                    opacity: 0;
+                    transform: scale(0.95) translateZ(0);
+                }
+                100% {
+                    opacity: 1;
+                    transform: scale(1) translateZ(0);
+                }
+            }
+
+            @keyframes rocketFly {
+                0% {
+                    opacity: 1;
+                    transform: scale(1) translateY(0) translateZ(0);
+                }
+                50% {
+                    opacity: 0.6;
+                    transform: scale(0.6) translateY(-50vh) translateZ(0);
+                }
+                100% {
+                    opacity: 0;
+                    transform: scale(0.2) translateY(-100vh) translateZ(0);
+                }
+            }
+        }
+
+
+        @media (min-width: 481px) and (max-width: 1024px) {
+            .loading-text {
+                font-size: 1.1rem;
+            }
+        }
+
+
+        @media (max-height: 500px) and (orientation: landscape) {
+            .loading-text {
+                bottom: 5%;
+                font-size: 0.9rem;
+            }
+
+            .loading-progress {
+                bottom: 2%;
+            }
+        }
+
+
+        @media (min-refresh-rate: 90hz) {
+            .space-model, .rocket-model {
+                animation-timing-function: cubic-bezier(0.23, 1, 0.320, 1);
+            }
+        }
+
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation-duration: 0.3s !important;
+                transition-duration: 0.3s !important;
+            }
+        }
+
+
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: #000;
+            }
+        }
+
+
+        .space-model, .rocket-model {
+            transform: translate3d(0, 0, 0);
+            -webkit-transform: translate3d(0, 0, 0);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <div class="space-model" id="spaceModel">
+            <spline-viewer url="https://prod.spline.design/zdnrC9dPAHkHQL1u/scene.splinecode"></spline-viewer>
+        </div>
+
+
+        <div class="rocket-model" id="rocketModel">
+            <spline-viewer url="https://prod.spline.design/GW8dbapxg4pg8MY9/scene.splinecode"></spline-viewer>
+        </div>
+
+
+
+
+
+        <div class="loading-progress" id="loadingProgress">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-text" id="progressText">Loading Assets... 0%</div>
+        </div>
+
+
+        <iframe id="preloadFrame" class="preload-frame" src="about:blank"></iframe>
+    </div>
+
+    <script>
+
+        let animationId;
+        const isMobile = window.innerWidth <= 768;
+        const isLowEnd = navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4;
+
+
+        let mainSiteLoaded = false;
+        let splineModelsLoaded = 0;
+        let totalSplineModels = 2;
+        let animationComplete = false;
+        let canRedirect = false;
+
+
+        const TIMING = {
+            spaceShow: isMobile ? 2500 : 3000,
+            spaceHide: isMobile ? 2500 : 3000,
+            rocketShow: isMobile ? 2000 : 2000,
+            rocketFly: isMobile ? 6000 : 7000,
+            totalDuration: isMobile ? 10500 : 12000,
+            preloadDelay: isMobile ? 1000 : 500
+        };
+
+
+        const loadingSteps = {
+            splineModels: 40,
+            mainSiteHTML: 20,
+            mainSiteCSS: 15,
+            mainSiteJS: 15,
+            mainSiteAssets: 10
+        };
+
+        let currentProgress = 0;
+
+        function updateProgress(step, percentage = 100) {
+            const stepProgress = (loadingSteps[step] * percentage) / 100;
+            currentProgress = Math.min(currentProgress + stepProgress, 100);
+
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+
+            if (progressFill) {
+                progressFill.style.width = currentProgress + '%';
+            }
+
+            if (progressText) {
+                if (currentProgress < 40) {
+                    progressText.textContent = `Loading 3D Models... ${Math.round(currentProgress)}%`;
+                } else if (currentProgress < 60) {
+                    progressText.textContent = `Loading Main Site... ${Math.round(currentProgress)}%`;
+                } else if (currentProgress < 90) {
+                    progressText.textContent = `Almost Ready... ${Math.round(currentProgress)}%`;
+                } else {
+                    progressText.textContent = `Ready! ${Math.round(currentProgress)}%`;
+                }
+            }
+        }
+
+
+        function preloadMainSite() {
+            console.log('🔄 Starting main site preload...');
+
+            const preloadFrame = document.getElementById('preloadFrame');
+            let loadTimeout;
+
+
+            loadTimeout = setTimeout(() => {
+                console.log('⚠️ Main site preload timeout - proceeding anyway');
+                handleMainSiteLoaded();
+            }, isMobile ? 15000 : 10000);
+
+            preloadFrame.onload = function() {
+                clearTimeout(loadTimeout);
+                console.log('✅ Main site preloaded successfully');
+
+
+                updateProgress('mainSiteHTML');
+
+                setTimeout(() => {
+                    updateProgress('mainSiteCSS');
+                }, 200);
+
+                setTimeout(() => {
+                    updateProgress('mainSiteJS');
+                }, 400);
+
+                setTimeout(() => {
+                    updateProgress('mainSiteAssets');
+                    handleMainSiteLoaded();
+                }, 600);
+            };
+
+            preloadFrame.onerror = function() {
+                clearTimeout(loadTimeout);
+                console.log('❌ Main site preload failed - will redirect anyway');
+                handleMainSiteLoaded();
+            };
+
+
+            setTimeout(() => {
+                preloadFrame.src = 'main.html';
+            }, TIMING.preloadDelay);
+        }
+
+        function handleMainSiteLoaded() {
+            mainSiteLoaded = true;
+            checkIfCanRedirect();
+        }
+
+        function checkIfCanRedirect() {
+            canRedirect = mainSiteLoaded && (splineModelsLoaded >= totalSplineModels);
+
+            if (canRedirect && animationComplete) {
+                console.log('🚀 Everything ready - redirecting immediately');
+                redirectToMainSite();
+            } else {
+                console.log('⏳ Waiting for:', {
+                    mainSiteLoaded,
+                    splineModelsLoaded: splineModelsLoaded + '/' + totalSplineModels,
+                    animationComplete,
+                    canRedirect
+                });
+            }
+        }
+
+
+        function forceReloadAnimation() {
+            sessionStorage.clear();
+
+            const spaceModel = document.getElementById('spaceModel');
+            const rocketModel = document.getElementById('rocketModel');
+            const loadingText = document.getElementById('loadingText');
+
+
+            [spaceModel, rocketModel].forEach(el => {
+                if (el) {
+                    el.classList.remove('space-instant-hide', 'rocket-flight');
+                    el.style.cssText = '';
+                }
+            });
+
+            if (loadingText) {
+                loadingText.classList.remove('fade-out');
+                loadingText.style.cssText = '';
+            }
+        }
+
+
+        function redirectToMainSite() {
+            sessionStorage.setItem('animationCompleted', 'true');
+            sessionStorage.setItem('fromLoadingPage', 'true');
+            sessionStorage.setItem('mainSitePreloaded', 'true');
+
+            const loadingText = document.getElementById('loadingText');
+            const container = document.querySelector('.container');
+
+            if (loadingText) {
+                loadingText.classList.add('fade-out');
+            }
+
+            if (container) {
+                container.classList.add('loading-complete');
+            }
+
+
+            setTimeout(() => {
+                window.location.href = 'main.html';
+            }, 300); // Reduced delay since everything is ready
+        }
+
+
+        function startAnimationSequence() {
+            const spaceModel = document.getElementById('spaceModel');
+            const rocketModel = document.getElementById('rocketModel');
+
+
+            const scheduleAnimation = (callback, delay) => {
+                setTimeout(() => {
+                    requestAnimationFrame(callback);
+                }, delay);
+            };
+
+
+            console.log('🌌 Space animation started');
+
+
+            scheduleAnimation(() => {
+                spaceModel.classList.add('space-instant-hide');
+                console.log('🚀 Rocket appeared');
+            }, TIMING.spaceHide);
+
+
+            scheduleAnimation(() => {
+                rocketModel.classList.add('rocket-flight');
+                console.log('🚀 Rocket launch initiated');
+            }, TIMING.rocketFly);
+
+
+            scheduleAnimation(() => {
+                animationComplete = true;
+                console.log('🎬 Animation sequence completed');
+
+                if (canRedirect) {
+                    console.log('🚀 Everything ready - redirecting immediately');
+                    redirectToMainSite();
+                } else {
+                    console.log('⏳ Animation done, waiting for main site to finish loading...');
+
+
+                    const loadingText = document.getElementById('loadingText');
+                    if (loadingText) {
+                        loadingText.textContent = 'Finalizing...';
+                    }
+
+
+                    setTimeout(() => {
+                        if (!canRedirect) {
+                            console.log('⚠️ Fallback timeout - redirecting anyway');
+                            redirectToMainSite();
+                        }
+                    }, 3000);
+                }
+            }, TIMING.totalDuration);
+        }
+
+
+        function onModelLoad() {
+            splineModelsLoaded++;
+            console.log(`✅ Spline model ${splineModelsLoaded}/${totalSplineModels} loaded`);
+
+            // Update progress for spline models
+            const modelProgress = (splineModelsLoaded / totalSplineModels) * 100;
+            updateProgress('splineModels', modelProgress);
+
+            if (splineModelsLoaded >= totalSplineModels) {
+                console.log('✅ All Spline models loaded');
+                checkIfCanRedirect();
+            }
+        }
+
+
+        function initialize() {
+            console.log('🚀 Stellar Skills Loading - Mobile Optimized');
+            console.log(`📱 Device: ${isMobile ? 'Mobile' : 'Desktop'}`);
+            console.log(`⚡ Performance: ${isLowEnd ? 'Low-end' : 'High-end'}`);
+
+            forceReloadAnimation();
+
+
+            preloadMainSite();
+
+
+            const splineViewers = document.querySelectorAll('spline-viewer');
+            splineViewers.forEach((viewer, index) => {
+                viewer.addEventListener('load', onModelLoad);
+
+                setTimeout(() => {
+                    if (splineModelsLoaded < index + 1) {
+                        console.log(`⚠️ Spline model ${index + 1} timeout - counting as loaded`);
+                        onModelLoad();
+                    }
+                }, isMobile ? 8000 : 5000);
+            });
+
+
+            if (splineViewers.length === 0) {
+                totalSplineModels = 0;
+                splineModelsLoaded = 0;
+                updateProgress('splineModels');
+                setTimeout(startAnimationSequence, 500);
+            } else {
+
+                setTimeout(startAnimationSequence, 100);
+            }
+        }
+
+
+        window.addEventListener('load', initialize);
+        window.addEventListener('DOMContentLoaded', forceReloadAnimation);
+
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                // Pause animations when tab is hidden
+                document.querySelectorAll('*').forEach(el => {
+                    if (el.style.animationPlayState !== undefined) {
+                        el.style.animationPlayState = 'paused';
+                    }
+                });
+            } else {
+
+                document.querySelectorAll('*').forEach(el => {
+                    if (el.style.animationPlayState !== undefined) {
+                        el.style.animationPlayState = 'running';
+                    }
+                });
+            }
+        });
+
+
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('selectstart', e => e.preventDefault());
+
+
+        if (/iPad|iPhone|iPod/.test(navigator.userAgent)) {
+            // Prevent zoom on double tap
+            let lastTouchEnd = 0;
+            document.addEventListener('touchend', e => {
+                const now = Date.now();
+                if (now - lastTouchEnd <= 300) {
+                    e.preventDefault();
+                }
+                lastTouchEnd = now;
+            }, { passive: false });
+
+
+            document.addEventListener('touchmove', e => {
+                e.preventDefault();
+            }, { passive: false });
+        }
+
+
+        window.addEventListener('beforeunload', () => {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+        });
+
+
+        window.addEventListener('unload', () => {
+            document.querySelectorAll('spline-viewer').forEach(viewer => {
+                viewer.remove();
+            });
+        });
+
+
+        window.loadingDebug = {
+            isMobile,
+            isLowEnd,
+            getProgress: () => currentProgress,
+            getStatus: () => ({
+                mainSiteLoaded,
+                splineModelsLoaded: splineModelsLoaded + '/' + totalSplineModels,
+                animationComplete,
+                canRedirect
+            }),
+            forceRedirect: () => redirectToMainSite()
+        };
+
+        console.log('🔧 Debug info available at window.loadingDebug');
+    </script>
+</body>
+</html>
